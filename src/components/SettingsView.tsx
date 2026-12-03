@@ -394,7 +394,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="password"
                 value={apiKeyInput}
                 onChange={(e) => setApiKeyInput(e.target.value)}
-                placeholder={hasApiKey ? '输入新 Key 覆盖保存，或直接点右侧测试' : '粘贴 AIza... 开头的 Gemini API Key'}
+                placeholder={hasApiKey ? '输入新 Key 覆盖保存，或直接点右侧测试' : '粘贴 AQ... 或 AIza... 开头的 Gemini API Key'}
                 className="flex-1 min-w-[240px] rounded-xl border border-[var(--hub-border)] bg-[var(--hub-input)] px-3.5 py-2.5 font-mono text-sm"
               />
               <button

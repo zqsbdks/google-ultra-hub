@@ -100,5 +100,45 @@ assert.deepEqual(mergedRes.addedToolIds, ['google-future-tool']);
 assert.equal(mergedRes.merged.catalogVersion, '2026.12.99');
 console.log('   Merge detected added tool:', mergedRes.addedToolNames.join(', '));
 
+console.log('5) Testing Gemini Thinking parts + wrapped/fenced JSON extraction...');
+const thinkingMockResponse = {
+  candidates: [
+    {
+      finishReason: 'STOP',
+      content: {
+        parts: [
+          { thought: true, text: 'Let me think step by step about these articles...' },
+          {
+            text: '{"items":[{"id":"abc123","titleZh":"Gemini 新模型发布","summaryZh":"发布了更快更强的模型。","ultraRelevance":"Ultra 配额提升至 20 倍","actionHint":"打开 Gemini 体验","tag":"new-model","importance":"high"}]}'
+          }
+        ]
+      }
+    }
+  ]
+};
+const ex1 = radar.extractBatchSummariesFromResponse(thinkingMockResponse);
+assert.equal(ex1.items.length, 1);
+assert.equal(ex1.items[0].id, 'abc123');
+assert.equal(ex1.items[0].tag, 'new-model');
+
+const fencedMockResponse = {
+  candidates: [
+    {
+      finishReason: 'STOP',
+      content: {
+        parts: [
+          {
+            text: '```json\n[{"id":"xyz999","titleZh":"Flow 积分更新","summaryZh":"每月积分增加。","ultraRelevance":"直接增加每月额度","actionHint":"去 Flow 查看","tag":"ultra-perk","importance":"high"}]\n```'
+          }
+        ]
+      }
+    }
+  ]
+};
+const ex2 = radar.extractBatchSummariesFromResponse(fencedMockResponse);
+assert.equal(ex2.items.length, 1);
+assert.equal(ex2.items[0].id, 'xyz999');
+console.log('   Extracted thinking & fenced JSON responses cleanly.');
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log('ALL SMOKE TESTS PASSED!');

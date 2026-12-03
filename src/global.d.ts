@@ -52,6 +52,11 @@ export interface UltraHubApi {
     items: RadarItem[];
     error?: string;
   }>;
+  summarizeSingleRadarItem: (itemId: string) => Promise<{
+    ok: boolean;
+    items: RadarItem[];
+    error?: string;
+  }>;
   markRadarRead: (itemId?: string) => Promise<RadarItem[]>;
   togglePerkClaimed: (perkId: string, periodKey: string) => Promise<Record<string, string>>;
   checkCatalogUpdate: () => Promise<{

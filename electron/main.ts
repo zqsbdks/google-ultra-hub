@@ -541,7 +541,7 @@ function setupIpc(): void {
         ok: false,
         summarized: 0,
         items: store.getState().radarItems,
-        error: '尚未填写 Gemini API Key，请前往「设置与更新」配置。'
+        error: '尚未填写 Gemini API Key，请前往「设置与自动更新」配置。'
       };
     }
     const state = store.getState();
@@ -549,11 +549,14 @@ function setupIpc(): void {
     if (targets.length === 0) {
       return { ok: true, summarized: 0, items: state.radarItems };
     }
-    const { updatedItems, error } = await summarizeItemsWithGemini(
+    const { updatedItems, error, resolvedModel } = await summarizeItemsWithGemini(
       targets,
       apiKey,
       state.settings.geminiModel
     );
+    if (resolvedModel && resolvedModel !== state.settings.geminiModel) {
+      state.settings.geminiModel = resolvedModel;
+    }
     let summarized = 0;
     for (const item of state.radarItems) {
       const ai = updatedItems.get(item.id);
@@ -569,7 +572,57 @@ function setupIpc(): void {
       }
     }
     store.save();
-    return { ok: !error, summarized, items: state.radarItems, error };
+    return {
+      ok: summarized > 0 && !error,
+      summarized,
+      items: state.radarItems,
+      error:
+        error ||
+        (summarized === 0
+          ? '模型未返回有效摘要，请检查所选模型或 API Key 配额。'
+          : undefined)
+    };
+  });
+
+  ipcMain.handle('hub:summarize-radar-item', async (_, itemId: string) => {
+    const apiKey = store.getApiKey();
+    if (!apiKey) {
+      return {
+        ok: false,
+        items: store.getState().radarItems,
+        error: '尚未填写 Gemini API Key，请前往「设置与自动更新」配置。'
+      };
+    }
+    const state = store.getState();
+    const target = state.radarItems.find((item) => item.id === itemId);
+    if (!target) {
+      return { ok: false, items: state.radarItems, error: '找不到该动态条目。' };
+    }
+    const { updatedItems, error, resolvedModel } = await summarizeItemsWithGemini(
+      [target],
+      apiKey,
+      state.settings.geminiModel
+    );
+    if (resolvedModel && resolvedModel !== state.settings.geminiModel) {
+      state.settings.geminiModel = resolvedModel;
+    }
+    const ai = updatedItems.get(target.id);
+    if (ai) {
+      target.titleZh = ai.titleZh;
+      target.summaryZh = ai.summaryZh;
+      target.ultraRelevance = ai.ultraRelevance;
+      target.actionHint = ai.actionHint;
+      target.tag = ai.tag;
+      target.importance = ai.importance;
+      target.aiProcessed = true;
+      store.save();
+      return { ok: true, items: state.radarItems };
+    }
+    return {
+      ok: false,
+      items: state.radarItems,
+      error: error || '单条总结未返回有效结果，请检查模型或 API 额度。'
+    };
   });
 
   ipcMain.handle('hub:mark-radar-read', async (_, itemId?: string) => {

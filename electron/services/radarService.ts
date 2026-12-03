@@ -210,20 +210,31 @@ export async function fetchAllFeeds(
   return { items: sorted.slice(0, 80), errors };
 }
 
+async function geminiFetch(
+  url: string,
+  apiKey: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  headers.set('x-goog-api-key', apiKey.trim());
+  return fetch(url, { ...init, headers });
+}
+
 export async function listGeminiModels(apiKey: string): Promise<ModelListResult> {
   if (!apiKey.trim()) {
     return { ok: false, models: [], error: '请先输入 Gemini API Key。' };
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 15000);
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey.trim())}`,
+    const res = await geminiFetch(
+      'https://generativelanguage.googleapis.com/v1beta/models',
+      apiKey,
       { signal: controller.signal }
     );
     if (!res.ok) {
       const errText = await res.text();
-      return { ok: false, models: [], error: `HTTP ${res.status}: ${errText.slice(0, 180)}` };
+      return { ok: false, models: [], error: `HTTP ${res.status}: ${errText.slice(0, 220)}` };
     }
     const json = (await res.json()) as {
       models?: Array<{
@@ -240,17 +251,23 @@ export async function listGeminiModels(apiKey: string): Promise<ModelListResult>
         displayName: m.displayName || m.name.replace(/^models\//, ''),
         description: m.description
       }))
-      .filter((m) => /gemini-(3|4)|flash|carbon|neon|argon|hydrogen/i.test(m.id))
+      .filter(
+        (m) =>
+          /gemini/i.test(m.id) &&
+          !/embedding|aqa|imagen|tts|robotics|computer-use/i.test(m.id)
+      )
       .sort((a, b) => {
         const score = (id: string) => {
           if (id.includes('3.8-flash')) return 0;
           if (id.includes('4-hydrogen')) return 1;
           if (id.includes('3.5-flash') && !id.includes('lite')) return 2;
-          if (id.includes('flash')) return 3;
-          if (id.includes('4-argon')) return 4;
-          if (id.includes('4-neon')) return 5;
-          if (id.includes('4-carbon')) return 6;
-          return 10;
+          if (id.includes('3-flash')) return 3;
+          if (id.includes('2.5-flash') && !id.includes('lite')) return 4;
+          if (id.includes('flash')) return 5;
+          if (id.includes('4-argon')) return 6;
+          if (id.includes('4-neon')) return 7;
+          if (id.includes('4-carbon')) return 8;
+          return 12;
         };
         return score(a.id) - score(b.id);
       });
@@ -263,7 +280,7 @@ export async function listGeminiModels(apiKey: string): Promise<ModelListResult>
   }
 }
 
-interface GeminiBatchSummaryItem {
+export interface GeminiBatchSummaryItem {
   id: string;
   titleZh: string;
   summaryZh: string;
@@ -273,26 +290,177 @@ interface GeminiBatchSummaryItem {
   importance: NewsImportance;
 }
 
+const VALID_TAGS: NewsTag[] = ['new-model', 'ultra-perk', 'new-tool', 'general'];
+const VALID_IMPORTANCE: NewsImportance[] = ['high', 'medium', 'low'];
+
+function normalizeBatchItem(raw: Record<string, unknown>): GeminiBatchSummaryItem | null {
+  const id = String(raw.id ?? '').trim();
+  if (!id) return null;
+  const rawTag = String(raw.tag ?? 'general') as NewsTag;
+  const rawImp = String(raw.importance ?? 'medium') as NewsImportance;
+  return {
+    id,
+    titleZh: String(raw.titleZh ?? '').trim(),
+    summaryZh: String(raw.summaryZh ?? '').trim(),
+    ultraRelevance: String(raw.ultraRelevance ?? '').trim(),
+    actionHint: String(raw.actionHint ?? '').trim(),
+    tag: VALID_TAGS.includes(rawTag) ? rawTag : 'general',
+    importance: VALID_IMPORTANCE.includes(rawImp) ? rawImp : 'medium'
+  };
+}
+
+export function extractBatchSummariesFromResponse(json: unknown): {
+  items: GeminiBatchSummaryItem[];
+  rawPreview: string;
+  finishReason?: string;
+} {
+  const payload = json as {
+    candidates?: Array<{
+      finishReason?: string;
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+    }>;
+  };
+  const candidate = payload?.candidates?.[0];
+  const finishReason = candidate?.finishReason;
+  const parts = candidate?.content?.parts ?? [];
+
+  const nonThoughtTexts = parts
+    .filter((p) => !p.thought && typeof p.text === 'string' && p.text.trim())
+    .map((p) => p.text!.trim());
+
+  const fallbackTexts = parts
+    .filter((p) => typeof p.text === 'string' && p.text.trim())
+    .map((p) => p.text!.trim());
+
+  const joined = (nonThoughtTexts.length > 0 ? nonThoughtTexts : fallbackTexts).join('\n').trim();
+  if (!joined) {
+    return { items: [], rawPreview: '', finishReason };
+  }
+
+  // Strip optional markdown code fences
+  let cleaned = joined
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  const tryParse = (txt: string): unknown => {
+    try {
+      return JSON.parse(txt);
+    } catch {
+      return undefined;
+    }
+  };
+
+  let parsed = tryParse(cleaned);
+  if (parsed === undefined) {
+    const firstObj = cleaned.indexOf('{');
+    const lastObj = cleaned.lastIndexOf('}');
+    const firstArr = cleaned.indexOf('[');
+    const lastArr = cleaned.lastIndexOf(']');
+
+    if (firstArr !== -1 && lastArr > firstArr && (firstObj === -1 || firstArr < firstObj)) {
+      parsed = tryParse(cleaned.slice(firstArr, lastArr + 1));
+    } else if (firstObj !== -1 && lastObj > firstObj) {
+      parsed = tryParse(cleaned.slice(firstObj, lastObj + 1));
+    }
+  }
+
+  let rawArray: unknown[] = [];
+  if (Array.isArray(parsed)) {
+    rawArray = parsed;
+  } else if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.items)) {
+      rawArray = obj.items;
+    } else if (Array.isArray(obj.articles)) {
+      rawArray = obj.articles;
+    } else if (Array.isArray(obj.results)) {
+      rawArray = obj.results;
+    } else {
+      const firstArrVal = Object.values(obj).find((v) => Array.isArray(v));
+      if (Array.isArray(firstArrVal)) {
+        rawArray = firstArrVal;
+      }
+    }
+  }
+
+  const items: GeminiBatchSummaryItem[] = [];
+  for (const entry of rawArray) {
+    if (entry && typeof entry === 'object') {
+      const normalized = normalizeBatchItem(entry as Record<string, unknown>);
+      if (normalized) items.push(normalized);
+    }
+  }
+
+  return { items, rawPreview: cleaned.slice(0, 180), finishReason };
+}
+
+const SUMMARY_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    items: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          id: { type: 'STRING' },
+          titleZh: { type: 'STRING' },
+          summaryZh: { type: 'STRING' },
+          ultraRelevance: { type: 'STRING' },
+          actionHint: { type: 'STRING' },
+          tag: {
+            type: 'STRING',
+            enum: ['new-model', 'ultra-perk', 'new-tool', 'general']
+          },
+          importance: {
+            type: 'STRING',
+            enum: ['high', 'medium', 'low']
+          }
+        },
+        required: [
+          'id',
+          'titleZh',
+          'summaryZh',
+          'ultraRelevance',
+          'actionHint',
+          'tag',
+          'importance'
+        ]
+      }
+    }
+  },
+  required: ['items']
+};
+
 export async function summarizeItemsWithGemini(
   items: RadarItem[],
   apiKey: string,
   modelId: string
-): Promise<{ updatedItems: Map<string, GeminiBatchSummaryItem>; error?: string }> {
+): Promise<{
+  updatedItems: Map<string, GeminiBatchSummaryItem>;
+  error?: string;
+  resolvedModel?: string;
+}> {
   const resultMap = new Map<string, GeminiBatchSummaryItem>();
   if (!apiKey.trim() || items.length === 0) {
     return { updatedItems: resultMap };
   }
 
-  // Process up to 12 items in batches of 6
+  let activeModel = (modelId || 'gemini-3.8-flash').trim();
   const targets = items.slice(0, 12);
   const batches: RadarItem[][] = [];
-  for (let i = 0; i < targets.length; i += 6) {
-    batches.push(targets.slice(i, i + 6));
+  for (let i = 0; i < targets.length; i += 4) {
+    batches.push(targets.slice(i, i + 4));
   }
 
   let lastError: string | undefined;
+  let resolvedModel: string | undefined;
 
-  for (const batch of batches) {
+  const callBatch = async (
+    batch: RadarItem[],
+    targetModel: string,
+    useSchema: boolean
+  ): Promise<Response> => {
     const promptPayload = batch.map((item) => ({
       id: item.id,
       source: item.sourceName,
@@ -301,7 +469,7 @@ export async function summarizeItemsWithGemini(
     }));
 
     const systemPrompt = `你是一个专为 Google AI Ultra 会员（拥有 Gemini 旗舰配额、Antigravity、Flow 积分、Colab 单元、AI Studio 月度 API 额度、YouTube Premium 家庭版、20TB/30TB 存储）服务的科技情报编辑。
-请把以下 Google 官方博客文章批量提炼成 JSON 数组，每条必须保留原 id，并严格输出如下字段：
+请把以下 Google 官方博客文章批量提炼成 JSON 对象 {"items": [...]}，每条必须保留原 id，并严格输出如下字段：
 - id: 原样返回
 - titleZh: 准确精炼的中文标题（不超过 28 字）
 - summaryZh: 2~3 句中文核心解读，讲清楚发布了什么新能力/新产品
@@ -310,13 +478,23 @@ export async function summarizeItemsWithGemini(
 - tag: 只能是 "new-model" | "ultra-perk" | "new-tool" | "general" 之一
 - importance: 只能是 "high" | "medium" | "low" 之一（发布新模型、送新福利或重磅工具为 high）`;
 
+    const generationConfig: Record<string, unknown> = {
+      temperature: 0.2,
+      maxOutputTokens: 4096,
+      responseMimeType: 'application/json'
+    };
+    if (useSchema) {
+      generationConfig.responseSchema = SUMMARY_RESPONSE_SCHEMA;
+    }
+
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 30000);
+    const timer = setTimeout(() => controller.abort(), 60000);
     try {
-      const res = await fetch(
+      return await geminiFetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-          modelId || 'gemini-3.8-flash'
-        )}:generateContent?key=${encodeURIComponent(apiKey.trim())}`,
+          targetModel
+        )}:generateContent`,
+        apiKey,
         {
           method: 'POST',
           signal: controller.signal,
@@ -332,42 +510,57 @@ export async function summarizeItemsWithGemini(
                 ]
               }
             ],
-            generationConfig: {
-              temperature: 0.2,
-              responseMimeType: 'application/json'
-            }
+            generationConfig
           })
         }
       );
-
-      if (!res.ok) {
-        const errBody = await res.text();
-        lastError = `Gemini API HTTP ${res.status}: ${errBody.slice(0, 180)}`;
-        continue;
-      }
-
-      const json = (await res.json()) as {
-        candidates?: Array<{
-          content?: { parts?: Array<{ text?: string }> };
-        }>;
-      };
-      const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-      if (!rawText) continue;
-
-      const parsed = JSON.parse(rawText) as GeminiBatchSummaryItem[];
-      if (Array.isArray(parsed)) {
-        for (const entry of parsed) {
-          if (entry && entry.id) {
-            resultMap.set(entry.id, entry);
-          }
-        }
-      }
-    } catch (err) {
-      lastError = err instanceof Error ? err.message : String(err);
     } finally {
       clearTimeout(timer);
     }
+  };
+
+  for (const batch of batches) {
+    try {
+      let res = await callBatch(batch, activeModel, true);
+
+      if (res.status === 404 && !resolvedModel) {
+        const listRes = await listGeminiModels(apiKey);
+        if (listRes.ok && listRes.models.length > 0) {
+          activeModel = listRes.models[0].id;
+          resolvedModel = activeModel;
+          res = await callBatch(batch, activeModel, true);
+        }
+      }
+
+      if (res.status === 400) {
+        // Retry without strict responseSchema in case the chosen model rejects schema enum syntax
+        res = await callBatch(batch, activeModel, false);
+      }
+
+      if (!res.ok) {
+        const errBody = await res.text();
+        lastError = `Gemini API (${activeModel}) HTTP ${res.status}: ${errBody.slice(0, 220)}`;
+        continue;
+      }
+
+      const json = (await res.json()) as unknown;
+      const { items: extracted, rawPreview, finishReason } =
+        extractBatchSummariesFromResponse(json);
+
+      if (extracted.length === 0) {
+        lastError = `模型 (${activeModel}) 未返回可解析的 JSON（finishReason=${
+          finishReason || 'unknown'
+        }）：${rawPreview || '空响应'}`;
+        continue;
+      }
+
+      for (const entry of extracted) {
+        resultMap.set(entry.id, entry);
+      }
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
   }
 
-  return { updatedItems: resultMap, error: lastError };
+  return { updatedItems: resultMap, error: lastError, resolvedModel };
 }

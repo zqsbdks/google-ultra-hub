@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   CheckCheck,
   ExternalLink,
   Flame,
@@ -7,16 +8,19 @@ import {
   Newspaper,
   RefreshCw,
   Sparkles,
-  Wrench
+  Wrench,
+  X
 } from 'lucide-react';
 import type { NewsTag, RadarItem } from '../shared/types';
 
 interface RadarViewProps {
   items: RadarItem[];
   hasApiKey: boolean;
+  geminiModel: string;
   lastSyncAt: string | null;
   onRefresh: () => Promise<void>;
-  onSummarizeUnread: () => Promise<void>;
+  onSummarizeUnread: () => Promise<string | null>;
+  onSummarizeSingle: (itemId: string) => Promise<string | null>;
   onMarkRead: (itemId?: string) => Promise<void>;
   onOpenSettings: () => void;
 }
@@ -63,15 +67,19 @@ function formatRelative(iso: string): string {
 export const RadarView: React.FC<RadarViewProps> = ({
   items,
   hasApiKey,
+  geminiModel,
   lastSyncAt,
   onRefresh,
   onSummarizeUnread,
+  onSummarizeSingle,
   onMarkRead,
   onOpenSettings
 }) => {
   const [filter, setFilter] = useState<'all' | 'unread' | NewsTag>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [summarizing, setSummarizing] = useState(false);
+  const [singleLoadingId, setSingleLoadingId] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   const unreadCount = useMemo(() => items.filter((i) => !i.isRead).length, [items]);
   const unsummarizedCount = useMemo(() => items.filter((i) => !i.aiProcessed).length, [items]);
@@ -86,6 +94,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    setErrorBanner(null);
     try {
       await onRefresh();
     } finally {
@@ -95,10 +104,27 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
   const handleSummarize = async () => {
     setSummarizing(true);
+    setErrorBanner(null);
     try {
-      await onSummarizeUnread();
+      const err = await onSummarizeUnread();
+      if (err) {
+        setErrorBanner(err);
+      }
     } finally {
       setSummarizing(false);
+    }
+  };
+
+  const handleSingleSummarize = async (itemId: string) => {
+    setSingleLoadingId(itemId);
+    setErrorBanner(null);
+    try {
+      const err = await onSummarizeSingle(itemId);
+      if (err) {
+        setErrorBanner(err);
+      }
+    } finally {
+      setSingleLoadingId(null);
     }
   };
 
@@ -163,6 +189,61 @@ export const RadarView: React.FC<RadarViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Summarizing Progress Banner */}
+      {summarizing && (
+        <div
+          className="flex items-center gap-3 rounded-2xl border p-4 text-sm font-medium"
+          style={{
+            backgroundColor: 'var(--hub-blue-bg)',
+            borderColor: 'var(--hub-blue-border)',
+            color: 'var(--hub-blue-text)'
+          }}
+        >
+          <Sparkles className="w-5 h-5 animate-spin shrink-0" />
+          <span>
+            正在调用 <strong>{geminiModel}</strong> 批量翻译并分析与 Ultra 会员的关联度（约需 5～15 秒，请稍候）...
+          </span>
+        </div>
+      )}
+
+      {/* Persistent Error Diagnostic Banner */}
+      {errorBanner && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm"
+          style={{
+            backgroundColor: 'var(--hub-rose-bg)',
+            borderColor: 'var(--hub-rose-border)',
+            color: 'var(--hub-rose-text)'
+          }}
+        >
+          <div className="flex items-start gap-2.5 flex-1 min-w-[240px]">
+            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <div className="font-bold">Gemini 中文总结失败</div>
+              <div className="text-xs break-all opacity-95">{errorBanner}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="rounded-xl border px-3 py-1.5 text-xs font-semibold hover:bg-[var(--hub-hover)]"
+              style={{ borderColor: 'var(--hub-rose-border)' }}
+            >
+              检查 API / 换个模型
+            </button>
+            <button
+              type="button"
+              onClick={() => setErrorBanner(null)}
+              className="p-1.5 rounded-lg hover:bg-[var(--hub-hover)]"
+              title="关闭提示"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* API Key Prompt if missing */}
       {!hasApiKey && (
@@ -286,6 +367,19 @@ export const RadarView: React.FC<RadarViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    {hasApiKey && !item.aiProcessed && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSingleSummarize(item.id)}
+                        disabled={singleLoadingId === item.id || summarizing}
+                        className="inline-flex items-center gap-1 rounded-xl bg-purple-600/20 border border-purple-500/40 text-purple-300 hover:bg-purple-600/30 px-3 py-2 text-xs font-semibold disabled:opacity-50"
+                      >
+                        <Sparkles
+                          className={`w-3.5 h-3.5 ${singleLoadingId === item.id ? 'animate-spin' : ''}`}
+                        />
+                        {singleLoadingId === item.id ? '解读中...' : 'AI 总结'}
+                      </button>
+                    )}
                     {!item.isRead && (
                       <button
                         type="button"

@@ -84,9 +84,12 @@ export function App() {
 
   const showToast = (text: string, type: 'info' | 'error' = 'info') => {
     setToast({ text, type });
-    setTimeout(() => {
-      setToast((cur) => (cur?.text === text ? null : cur));
-    }, 3500);
+    setTimeout(
+      () => {
+        setToast((cur) => (cur?.text === text ? null : cur));
+      },
+      type === 'error' ? 7000 : 3500
+    );
   };
 
   useEffect(() => {
@@ -269,8 +272,9 @@ export function App() {
   return (
     <div className="h-screen flex overflow-hidden bg-[var(--hub-bg)] text-[var(--hub-text)]">
       {/* Left Navigation Sidebar */}
-      <aside className="w-72 shrink-0 border-r border-[var(--hub-border)] bg-[var(--hub-sidebar)] flex flex-col justify-between p-4">
-        <div className="space-y-5 overflow-y-auto pr-1">
+      <aside className="w-72 shrink-0 border-r border-[var(--hub-border)] bg-[var(--hub-sidebar)] flex flex-col p-4 overflow-hidden">
+        {/* Fixed Brand & Tier Header */}
+        <div className="shrink-0 space-y-4 pb-3 border-b border-[var(--hub-border)]">
           {/* Brand Header */}
           <div className="flex items-center gap-3 px-1">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 via-purple-500 to-emerald-400 flex items-center justify-center text-white shadow-md shrink-0">
@@ -306,8 +310,10 @@ export function App() {
               {data.settings.ultraTier === 'ultra-20x' ? '30TB · $100' : '20TB · $40'}
             </span>
           </button>
+        </div>
 
-          {/* Primary Nav */}
+        {/* Scrollable Primary Nav */}
+        <div className="flex-1 overflow-y-auto py-3 pr-1">
           <nav className="space-y-1 text-sm">
             <div className="px-2.5 py-1 text-xs font-semibold tracking-wider text-[var(--hub-subtle)]">
               谷歌全家桶分类
@@ -560,6 +566,7 @@ export function App() {
             <RadarView
               items={data.radarItems}
               hasApiKey={data.hasApiKey}
+              geminiModel={data.settings.geminiModel}
               lastSyncAt={data.lastRadarSyncAt}
               onRefresh={async () => {
                 const res = await window.ultraHub.refreshRadar({ summarize: true });
@@ -579,11 +586,24 @@ export function App() {
               onSummarizeUnread={async () => {
                 const res = await window.ultraHub.summarizeUnreadRadar();
                 setData((prev) => (prev ? { ...prev, radarItems: res.items } : prev));
-                if (!res.ok && res.error) {
-                  showToast(res.error, 'error');
-                } else {
-                  showToast(`Gemini 已完成 ${res.summarized} 条动态的中文摘要`);
+                if (!res.ok) {
+                  const errMsg = res.error || '未能成功生成中文总结，请检查 API 配置。';
+                  showToast(errMsg, 'error');
+                  return errMsg;
                 }
+                showToast(`Gemini 已完成 ${res.summarized} 条动态的中文摘要`);
+                return null;
+              }}
+              onSummarizeSingle={async (itemId) => {
+                const res = await window.ultraHub.summarizeSingleRadarItem(itemId);
+                setData((prev) => (prev ? { ...prev, radarItems: res.items } : prev));
+                if (!res.ok) {
+                  const errMsg = res.error || '单条总结失败，请检查模型或 API Key。';
+                  showToast(errMsg, 'error');
+                  return errMsg;
+                }
+                showToast('已完成该条动态的 Gemini 中文总结');
+                return null;
               }}
               onMarkRead={async (itemId) => {
                 const radarItems = await window.ultraHub.markRadarRead(itemId);

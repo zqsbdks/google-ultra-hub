@@ -20,6 +20,7 @@ const api: UltraHubApi = {
   clearNewToolBadge: (toolId) => ipcRenderer.invoke('hub:clear-new-tool-badge', toolId),
   refreshRadar: (options) => ipcRenderer.invoke('hub:refresh-radar', options),
   summarizeUnreadRadar: () => ipcRenderer.invoke('hub:summarize-unread-radar'),
+  summarizeSingleRadarItem: (itemId) => ipcRenderer.invoke('hub:summarize-radar-item', itemId),
   markRadarRead: (itemId) => ipcRenderer.invoke('hub:mark-radar-read', itemId),
   togglePerkClaimed: (perkId, periodKey) => ipcRenderer.invoke('hub:toggle-perk-claimed', perkId, periodKey),
   checkCatalogUpdate: () => ipcRenderer.invoke('hub:check-catalog-update'),
