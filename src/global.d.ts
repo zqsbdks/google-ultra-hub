@@ -50,11 +50,16 @@ export interface UltraHubApi {
     ok: boolean;
     summarized: number;
     items: RadarItem[];
+    usedModel?: string;
+    switchedFromModel?: string;
+    warning?: string;
     error?: string;
   }>;
   summarizeSingleRadarItem: (itemId: string) => Promise<{
     ok: boolean;
     items: RadarItem[];
+    usedModel?: string;
+    switchedFromModel?: string;
     error?: string;
   }>;
   markRadarRead: (itemId?: string) => Promise<RadarItem[]>;

@@ -29,7 +29,8 @@ import {
 import {
   fetchAllFeeds,
   listGeminiModels,
-  summarizeItemsWithGemini
+  summarizeItemsWithGemini,
+  type GeminiBatchSummaryItem
 } from './services/radarService';
 import { StateStore } from './services/store';
 import {
@@ -534,32 +535,12 @@ function setupIpc(): void {
     }
   );
 
-  ipcMain.handle('hub:summarize-unread-radar', async () => {
-    const apiKey = store.getApiKey();
-    if (!apiKey) {
-      return {
-        ok: false,
-        summarized: 0,
-        items: store.getState().radarItems,
-        error: '尚未填写 Gemini API Key，请前往「设置与自动更新」配置。'
-      };
-    }
+  const applySummariesToState = (entries: GeminiBatchSummaryItem[]): number => {
     const state = store.getState();
-    const targets = state.radarItems.filter((item) => !item.aiProcessed).slice(0, 12);
-    if (targets.length === 0) {
-      return { ok: true, summarized: 0, items: state.radarItems };
-    }
-    const { updatedItems, error, resolvedModel } = await summarizeItemsWithGemini(
-      targets,
-      apiKey,
-      state.settings.geminiModel
-    );
-    if (resolvedModel && resolvedModel !== state.settings.geminiModel) {
-      state.settings.geminiModel = resolvedModel;
-    }
-    let summarized = 0;
+    let applied = 0;
+    const byId = new Map(entries.map((e) => [e.id, e]));
     for (const item of state.radarItems) {
-      const ai = updatedItems.get(item.id);
+      const ai = byId.get(item.id);
       if (ai) {
         item.titleZh = ai.titleZh;
         item.summaryZh = ai.summaryZh;
@@ -568,55 +549,83 @@ function setupIpc(): void {
         item.tag = ai.tag;
         item.importance = ai.importance;
         item.aiProcessed = true;
-        summarized++;
+        applied++;
       }
     }
-    store.save();
-    return {
-      ok: summarized > 0 && !error,
-      summarized,
-      items: state.radarItems,
-      error:
-        error ||
-        (summarized === 0
-          ? '模型未返回有效摘要，请检查所选模型或 API Key 配额。'
-          : undefined)
-    };
-  });
+    if (applied > 0) {
+      store.save();
+      mainWindow?.webContents.send('hub:radar-updated', {
+        items: state.radarItems,
+        lastRadarSyncAt: state.lastRadarSyncAt
+      });
+    }
+    return applied;
+  };
 
-  ipcMain.handle('hub:summarize-radar-item', async (_, itemId: string) => {
+  ipcMain.handle('hub:summarize-unread-radar', async () => {
+    const state = store.getState();
     const apiKey = store.getApiKey();
     if (!apiKey) {
       return {
         ok: false,
-        items: store.getState().radarItems,
+        summarized: 0,
+        items: state.radarItems,
         error: '尚未填写 Gemini API Key，请前往「设置与自动更新」配置。'
       };
     }
+    const targets = state.radarItems.filter((item) => !item.aiProcessed).slice(0, 6);
+    if (targets.length === 0) {
+      return { ok: true, summarized: 0, items: state.radarItems };
+    }
+    let summarized = 0;
+    const { error, usedModel, switchedFromModel } = await summarizeItemsWithGemini(
+      targets,
+      apiKey,
+      state.settings.geminiModel,
+      (entries) => {
+        summarized += applySummariesToState(entries);
+      }
+    );
+
+    return {
+      ok: summarized > 0,
+      summarized,
+      items: state.radarItems,
+      usedModel,
+      switchedFromModel,
+      warning: summarized > 0 ? error : undefined,
+      error:
+        summarized === 0
+          ? error || '模型未返回有效摘要，请检查所选模型或 API Key 配额。'
+          : undefined
+    };
+  });
+
+  ipcMain.handle('hub:summarize-radar-item', async (_, itemId: string) => {
     const state = store.getState();
+    const apiKey = store.getApiKey();
+    if (!apiKey) {
+      return {
+        ok: false,
+        items: state.radarItems,
+        error: '尚未填写 Gemini API Key，请前往「设置与自动更新」配置。'
+      };
+    }
     const target = state.radarItems.find((item) => item.id === itemId);
     if (!target) {
       return { ok: false, items: state.radarItems, error: '找不到该动态条目。' };
     }
-    const { updatedItems, error, resolvedModel } = await summarizeItemsWithGemini(
+    let applied = 0;
+    const { error, usedModel, switchedFromModel } = await summarizeItemsWithGemini(
       [target],
       apiKey,
-      state.settings.geminiModel
+      state.settings.geminiModel,
+      (entries) => {
+        applied += applySummariesToState(entries);
+      }
     );
-    if (resolvedModel && resolvedModel !== state.settings.geminiModel) {
-      state.settings.geminiModel = resolvedModel;
-    }
-    const ai = updatedItems.get(target.id);
-    if (ai) {
-      target.titleZh = ai.titleZh;
-      target.summaryZh = ai.summaryZh;
-      target.ultraRelevance = ai.ultraRelevance;
-      target.actionHint = ai.actionHint;
-      target.tag = ai.tag;
-      target.importance = ai.importance;
-      target.aiProcessed = true;
-      store.save();
-      return { ok: true, items: state.radarItems };
+    if (applied > 0) {
+      return { ok: true, items: state.radarItems, usedModel, switchedFromModel };
     }
     return {
       ok: false,

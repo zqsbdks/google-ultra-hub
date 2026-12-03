@@ -589,10 +589,22 @@ export function App() {
                 if (!res.ok) {
                   const errMsg = res.error || '未能成功生成中文总结，请检查 API 配置。';
                   showToast(errMsg, 'error');
-                  return errMsg;
+                  return { error: errMsg };
                 }
-                showToast(`Gemini 已完成 ${res.summarized} 条动态的中文摘要`);
-                return null;
+                const parts: string[] = [];
+                if (res.switchedFromModel && res.usedModel) {
+                  parts.push(
+                    `主模型 ${res.switchedFromModel} 临时拥堵，已自动切换 ${res.usedModel} 完成 ${res.summarized} 条中文总结`
+                  );
+                } else {
+                  parts.push(`已完成 ${res.summarized} 条动态的中文总结`);
+                }
+                if (res.warning) {
+                  parts.push(`（后续批次提示：${res.warning}）`);
+                }
+                const msg = parts.join('');
+                showToast(msg);
+                return res.switchedFromModel || res.warning ? { notice: msg } : {};
               }}
               onSummarizeSingle={async (itemId) => {
                 const res = await window.ultraHub.summarizeSingleRadarItem(itemId);
@@ -600,10 +612,14 @@ export function App() {
                 if (!res.ok) {
                   const errMsg = res.error || '单条总结失败，请检查模型或 API Key。';
                   showToast(errMsg, 'error');
-                  return errMsg;
+                  return { error: errMsg };
                 }
-                showToast('已完成该条动态的 Gemini 中文总结');
-                return null;
+                const notice =
+                  res.switchedFromModel && res.usedModel
+                    ? `主模型 ${res.switchedFromModel} 临时拥堵，已自动切换 ${res.usedModel} 完成该条解读`
+                    : undefined;
+                showToast(notice || '已完成该条动态的 Gemini 中文总结');
+                return notice ? { notice } : {};
               }}
               onMarkRead={async (itemId) => {
                 const radarItems = await window.ultraHub.markRadarRead(itemId);

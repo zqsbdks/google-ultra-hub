@@ -140,5 +140,20 @@ assert.equal(ex2.items.length, 1);
 assert.equal(ex2.items[0].id, 'xyz999');
 console.log('   Extracted thinking & fenced JSON responses cleanly.');
 
+console.log('6) Testing cross-pool fallback model queue...');
+const fbQueue = radar.buildFallbackModelQueue('gemini-3.5-flash', [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-4-argon',
+  'gemma-3-27b-it'
+]);
+assert.equal(fbQueue[0], 'gemini-3.5-flash');
+assert.equal(new Set(fbQueue).size, fbQueue.length, 'Queue should not have duplicates');
+assert.ok(fbQueue.includes('gemini-3.5-flash-lite'), 'Should include flash-lite pool');
+assert.ok(fbQueue.includes('gemini-4-argon'), 'Should include higher-tier pool');
+assert.ok(fbQueue.includes('gemma-3-27b-it'), 'Should include gemma pool');
+console.log('   Fallback queue:', fbQueue.join(' -> '));
+
 fs.rmSync(tmpDir, { recursive: true, force: true });
 console.log('ALL SMOKE TESTS PASSED!');

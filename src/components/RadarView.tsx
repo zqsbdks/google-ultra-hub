@@ -13,14 +13,19 @@ import {
 } from 'lucide-react';
 import type { NewsTag, RadarItem } from '../shared/types';
 
+interface SummarizeActionResult {
+  error?: string;
+  notice?: string;
+}
+
 interface RadarViewProps {
   items: RadarItem[];
   hasApiKey: boolean;
   geminiModel: string;
   lastSyncAt: string | null;
   onRefresh: () => Promise<void>;
-  onSummarizeUnread: () => Promise<string | null>;
-  onSummarizeSingle: (itemId: string) => Promise<string | null>;
+  onSummarizeUnread: () => Promise<SummarizeActionResult>;
+  onSummarizeSingle: (itemId: string) => Promise<SummarizeActionResult>;
   onMarkRead: (itemId?: string) => Promise<void>;
   onOpenSettings: () => void;
 }
@@ -80,6 +85,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
   const [summarizing, setSummarizing] = useState(false);
   const [singleLoadingId, setSingleLoadingId] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
 
   const unreadCount = useMemo(() => items.filter((i) => !i.isRead).length, [items]);
   const unsummarizedCount = useMemo(() => items.filter((i) => !i.aiProcessed).length, [items]);
@@ -95,6 +101,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
   const handleRefresh = async () => {
     setRefreshing(true);
     setErrorBanner(null);
+    setNoticeBanner(null);
     try {
       await onRefresh();
     } finally {
@@ -105,11 +112,11 @@ export const RadarView: React.FC<RadarViewProps> = ({
   const handleSummarize = async () => {
     setSummarizing(true);
     setErrorBanner(null);
+    setNoticeBanner(null);
     try {
-      const err = await onSummarizeUnread();
-      if (err) {
-        setErrorBanner(err);
-      }
+      const res = await onSummarizeUnread();
+      if (res.error) setErrorBanner(res.error);
+      if (res.notice) setNoticeBanner(res.notice);
     } finally {
       setSummarizing(false);
     }
@@ -118,11 +125,11 @@ export const RadarView: React.FC<RadarViewProps> = ({
   const handleSingleSummarize = async (itemId: string) => {
     setSingleLoadingId(itemId);
     setErrorBanner(null);
+    setNoticeBanner(null);
     try {
-      const err = await onSummarizeSingle(itemId);
-      if (err) {
-        setErrorBanner(err);
-      }
+      const res = await onSummarizeSingle(itemId);
+      if (res.error) setErrorBanner(res.error);
+      if (res.notice) setNoticeBanner(res.notice);
     } finally {
       setSingleLoadingId(null);
     }
@@ -163,7 +170,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 text-sm font-semibold disabled:opacity-50"
             >
               <Sparkles className={`w-4 h-4 ${summarizing ? 'animate-spin' : ''}`} />
-              {summarizing ? 'Gemini 解读中...' : `Gemini 中文总结 (${Math.min(12, unsummarizedCount)})`}
+              {summarizing ? 'Gemini 解读中...' : `Gemini 中文总结 (${Math.min(6, unsummarizedCount)})`}
             </button>
           )}
 
@@ -202,8 +209,33 @@ export const RadarView: React.FC<RadarViewProps> = ({
         >
           <Sparkles className="w-5 h-5 animate-spin shrink-0" />
           <span>
-            正在调用 <strong>{geminiModel}</strong> 批量翻译并分析与 Ultra 会员的关联度（约需 5～15 秒，请稍候）...
+            正在调用 <strong>{geminiModel}</strong> 翻译并分析（每批 3 条，遇谷歌 503 拥堵将自动退避重试并跨模型切换，完成后实时刷新）...
           </span>
+        </div>
+      )}
+
+      {/* Friendly Notice / Auto-Fallback Banner */}
+      {noticeBanner && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-sm"
+          style={{
+            backgroundColor: 'var(--hub-emerald-bg)',
+            borderColor: 'var(--hub-emerald-border)',
+            color: 'var(--hub-emerald-text)'
+          }}
+        >
+          <div className="flex items-start gap-2.5 flex-1 min-w-[240px]">
+            <Sparkles className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="text-xs leading-relaxed font-medium">{noticeBanner}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNoticeBanner(null)}
+            className="p-1.5 rounded-lg hover:bg-[var(--hub-hover)] shrink-0"
+            title="关闭提示"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

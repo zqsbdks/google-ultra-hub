@@ -1,6 +1,6 @@
 {
   "name": "google-ultra-hub",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Google AI Ultra 桌面中控台：谷歌全家桶导航、本地客户端联动、新动态 AI 雷达与 GitHub 自动更新",
   "main": "dist-electron/main.cjs",
   "author": "Google Ultra Hub",

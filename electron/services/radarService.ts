@@ -220,6 +220,74 @@ async function geminiFetch(
   return fetch(url, { ...init, headers });
 }
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+export function buildFallbackModelQueue(
+  primaryModel: string,
+  availableModelIds: string[]
+): string[] {
+  const cleanPrimary = primaryModel.trim();
+  const seen = new Set<string>();
+  const queue: string[] = [];
+
+  if (cleanPrimary) {
+    seen.add(cleanPrimary);
+    queue.push(cleanPrimary);
+  }
+
+  const remaining = availableModelIds.filter((id) => id && !seen.has(id));
+  const pickPool = (matcher: (id: string) => boolean): string[] =>
+    remaining.filter((id) => matcher(id.toLowerCase()));
+
+  // Diverse capacity pools so if one pool (e.g. Flash) has a 503 spike, we try Lite, Pro/Argon, and Gemma too
+  const poolLite = pickPool((s) => s.includes('flash-lite'));
+  const poolStableFlash = pickPool(
+    (s) =>
+      !s.includes('flash-lite') &&
+      (s.includes('3.5-flash') ||
+        s.includes('3-flash') ||
+        s.includes('2.5-flash') ||
+        s.includes('4-hydrogen') ||
+        s.includes('3.8-flash') ||
+        s.includes('flash'))
+  );
+  const poolPro = pickPool(
+    (s) =>
+      !s.includes('flash') &&
+      (s.includes('4-argon') || s.includes('4-neon') || s.includes('pro') || s.includes('gemini'))
+  );
+  const poolGemma = pickPool((s) => s.includes('gemma'));
+
+  const pools = [poolLite, poolStableFlash, poolPro, poolGemma];
+  let round = 0;
+  while (queue.length < 6) {
+    let addedInRound = false;
+    for (const pool of pools) {
+      if (queue.length >= 6) break;
+      while (round < pool.length) {
+        const candidate = pool[round];
+        if (!seen.has(candidate)) {
+          seen.add(candidate);
+          queue.push(candidate);
+          addedInRound = true;
+          break;
+        }
+        round++;
+      }
+    }
+    if (!addedInRound) break;
+    round++;
+  }
+
+  return queue.slice(0, 6);
+}
+
 export async function listGeminiModels(apiKey: string): Promise<ModelListResult> {
   if (!apiKey.trim()) {
     return { ok: false, models: [], error: '请先输入 Gemini API Key。' };
@@ -253,20 +321,21 @@ export async function listGeminiModels(apiKey: string): Promise<ModelListResult>
       }))
       .filter(
         (m) =>
-          /gemini/i.test(m.id) &&
+          /(gemini|gemma)/i.test(m.id) &&
           !/embedding|aqa|imagen|tts|robotics|computer-use/i.test(m.id)
       )
       .sort((a, b) => {
         const score = (id: string) => {
-          if (id.includes('3.8-flash')) return 0;
-          if (id.includes('4-hydrogen')) return 1;
-          if (id.includes('3.5-flash') && !id.includes('lite')) return 2;
-          if (id.includes('3-flash')) return 3;
-          if (id.includes('2.5-flash') && !id.includes('lite')) return 4;
-          if (id.includes('flash')) return 5;
-          if (id.includes('4-argon')) return 6;
-          if (id.includes('4-neon')) return 7;
-          if (id.includes('4-carbon')) return 8;
+          if (id.includes('flash-lite')) return 0;
+          if (id.includes('3.8-flash')) return 1;
+          if (id.includes('4-hydrogen')) return 2;
+          if (id.includes('3.5-flash')) return 3;
+          if (id.includes('3-flash')) return 4;
+          if (id.includes('2.5-flash')) return 5;
+          if (id.includes('flash')) return 6;
+          if (id.includes('4-argon')) return 7;
+          if (id.includes('4-neon')) return 8;
+          if (id.includes('gemma')) return 11;
           return 12;
         };
         return score(a.id) - score(b.id);
@@ -435,26 +504,41 @@ const SUMMARY_RESPONSE_SCHEMA = {
 export async function summarizeItemsWithGemini(
   items: RadarItem[],
   apiKey: string,
-  modelId: string
+  modelId: string,
+  onBatchDone?: (entries: GeminiBatchSummaryItem[]) => void
 ): Promise<{
   updatedItems: Map<string, GeminiBatchSummaryItem>;
   error?: string;
-  resolvedModel?: string;
+  usedModel?: string;
+  switchedFromModel?: string;
+  triedModels: string[];
 }> {
   const resultMap = new Map<string, GeminiBatchSummaryItem>();
+  const primaryModel = (modelId || 'gemini-3.8-flash').trim();
   if (!apiKey.trim() || items.length === 0) {
-    return { updatedItems: resultMap };
+    return { updatedItems: resultMap, triedModels: [] };
   }
 
-  let activeModel = (modelId || 'gemini-3.8-flash').trim();
-  const targets = items.slice(0, 12);
+  let activeModel = primaryModel;
+  const targets = items.slice(0, 6);
   const batches: RadarItem[][] = [];
-  for (let i = 0; i < targets.length; i += 4) {
-    batches.push(targets.slice(i, i + 4));
+  for (let i = 0; i < targets.length; i += 3) {
+    batches.push(targets.slice(i, i + 3));
   }
 
+  let cachedAvailableModels: string[] | null = null;
+  const congestedModels = new Set<string>();
+  const triedModels = new Set<string>();
   let lastError: string | undefined;
-  let resolvedModel: string | undefined;
+  let lastHttpStatus = 0;
+  let usedModel: string | undefined;
+
+  const ensureAvailableModels = async (): Promise<string[]> => {
+    if (cachedAvailableModels !== null) return cachedAvailableModels;
+    const listRes = await listGeminiModels(apiKey);
+    cachedAvailableModels = listRes.ok ? listRes.models.map((m) => m.id) : [];
+    return cachedAvailableModels;
+  };
 
   const callBatch = async (
     batch: RadarItem[],
@@ -465,7 +549,7 @@ export async function summarizeItemsWithGemini(
       id: item.id,
       source: item.sourceName,
       title: item.title,
-      snippet: item.rawSnippet
+      snippet: item.rawSnippet.slice(0, 260)
     }));
 
     const systemPrompt = `你是一个专为 Google AI Ultra 会员（拥有 Gemini 旗舰配额、Antigravity、Flow 积分、Colab 单元、AI Studio 月度 API 额度、YouTube Premium 家庭版、20TB/30TB 存储）服务的科技情报编辑。
@@ -519,48 +603,134 @@ export async function summarizeItemsWithGemini(
     }
   };
 
-  for (const batch of batches) {
-    try {
-      let res = await callBatch(batch, activeModel, true);
+  const tryModelOnBatch = async (
+    batch: RadarItem[],
+    targetModel: string,
+    allowBackoffRetries: boolean
+  ): Promise<{ entries: GeminiBatchSummaryItem[]; error?: string; status: number }> => {
+    triedModels.add(targetModel);
+    const backoffDelays = allowBackoffRetries ? [2000, 4000] : [];
 
-      if (res.status === 404 && !resolvedModel) {
-        const listRes = await listGeminiModels(apiKey);
-        if (listRes.ok && listRes.models.length > 0) {
-          activeModel = listRes.models[0].id;
-          resolvedModel = activeModel;
-          res = await callBatch(batch, activeModel, true);
+    for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+      let res = await callBatch(batch, targetModel, true);
+      if (res.status === 400) {
+        // Retry without strict responseSchema (e.g. gemma or older models rejecting schema enum)
+        res = await callBatch(batch, targetModel, false);
+      }
+
+      if (res.ok) {
+        const json = (await res.json()) as unknown;
+        const { items: extracted, rawPreview, finishReason } =
+          extractBatchSummariesFromResponse(json);
+        if (extracted.length > 0) {
+          return { entries: extracted, status: 200 };
+        }
+        return {
+          entries: [],
+          status: 200,
+          error: `模型 (${targetModel}) 未返回可解析的 JSON（finishReason=${
+            finishReason || 'unknown'
+          }）：${rawPreview || '空响应'}`
+        };
+      }
+
+      lastHttpStatus = res.status;
+      const errBody = await res.text();
+      const errText = `Gemini API (${targetModel}) HTTP ${res.status}: ${errBody.slice(0, 200)}`;
+
+      if (isRetryableStatus(res.status) && attempt < backoffDelays.length) {
+        await sleep(backoffDelays[attempt]);
+        continue;
+      }
+
+      return { entries: [], status: res.status, error: errText };
+    }
+
+    return { entries: [], status: 503, error: '请求超时或重试耗尽' };
+  };
+
+  for (let bIdx = 0; bIdx < batches.length; bIdx++) {
+    const batch = batches[bIdx];
+    if (bIdx > 0) {
+      await sleep(1500);
+    }
+
+    try {
+      let succeeded = false;
+
+      if (!congestedModels.has(activeModel)) {
+        const primaryAttempt = await tryModelOnBatch(batch, activeModel, true);
+        if (primaryAttempt.entries.length > 0) {
+          for (const entry of primaryAttempt.entries) {
+            resultMap.set(entry.id, entry);
+          }
+          usedModel = activeModel;
+          onBatchDone?.(primaryAttempt.entries);
+          succeeded = true;
+        } else {
+          lastError = primaryAttempt.error;
+          if (primaryAttempt.status === 404 || isRetryableStatus(primaryAttempt.status)) {
+            congestedModels.add(activeModel);
+          }
         }
       }
 
-      if (res.status === 400) {
-        // Retry without strict responseSchema in case the chosen model rejects schema enum syntax
-        res = await callBatch(batch, activeModel, false);
-      }
+      if (!succeeded) {
+        const available = await ensureAvailableModels();
+        const candidates = buildFallbackModelQueue(activeModel, available).filter(
+          (m) => !congestedModels.has(m)
+        );
 
-      if (!res.ok) {
-        const errBody = await res.text();
-        lastError = `Gemini API (${activeModel}) HTTP ${res.status}: ${errBody.slice(0, 220)}`;
-        continue;
-      }
+        let fallbackTried = 0;
+        for (const fallback of candidates) {
+          if (fallbackTried >= 4) break;
+          fallbackTried++;
+          await sleep(1000);
 
-      const json = (await res.json()) as unknown;
-      const { items: extracted, rawPreview, finishReason } =
-        extractBatchSummariesFromResponse(json);
-
-      if (extracted.length === 0) {
-        lastError = `模型 (${activeModel}) 未返回可解析的 JSON（finishReason=${
-          finishReason || 'unknown'
-        }）：${rawPreview || '空响应'}`;
-        continue;
-      }
-
-      for (const entry of extracted) {
-        resultMap.set(entry.id, entry);
+          const fbAttempt = await tryModelOnBatch(batch, fallback, false);
+          if (fbAttempt.entries.length > 0) {
+            for (const entry of fbAttempt.entries) {
+              resultMap.set(entry.id, entry);
+            }
+            activeModel = fallback;
+            usedModel = fallback;
+            onBatchDone?.(fbAttempt.entries);
+            succeeded = true;
+            break;
+          } else {
+            lastError = fbAttempt.error;
+            if (fbAttempt.status === 404 || isRetryableStatus(fbAttempt.status)) {
+              congestedModels.add(fallback);
+            }
+          }
+        }
       }
     } catch (err) {
       lastError = err instanceof Error ? err.message : String(err);
     }
   }
 
-  return { updatedItems: resultMap, error: lastError, resolvedModel };
+  let formattedError: string | undefined;
+  if (resultMap.size === 0 || (batches.length > 1 && lastError && resultMap.size < targets.length)) {
+    if (lastHttpStatus === 503 || (lastError && lastError.includes('503'))) {
+      formattedError = `谷歌 API 当前高峰期拥堵（HTTP 503，已自动退避重试并尝试了 ${
+        triedModels.size
+      } 个模型：${[...triedModels].join(
+        ' / '
+      )}）。提示：若当前 API Key 所在项目尚未绑定 Ultra 赠送的每月免费结算额度（仍处于 Free Tier 免费池），高峰极易触发 503；建议在 Google AI Studio 绑定免费月度额度升级为付费通道，或几分钟后再试。`;
+    } else {
+      formattedError = lastError;
+    }
+  }
+
+  const switchedFromModel =
+    usedModel && usedModel !== primaryModel ? primaryModel : undefined;
+
+  return {
+    updatedItems: resultMap,
+    error: formattedError,
+    usedModel,
+    switchedFromModel,
+    triedModels: [...triedModels]
+  };
 }
