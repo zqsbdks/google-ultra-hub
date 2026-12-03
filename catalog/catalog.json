@@ -1,0 +1,640 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026.12.03",
+  "updatedAt": "2026-12-03T00:00:00Z",
+  "tools": [
+    {
+      "id": "gemini-app",
+      "name": "Gemini 主力助手",
+      "subtitle": "日常对话、Deep Think 深度思考、Deep Research 深度研究与定时任务",
+      "category": "ai",
+      "launchKind": "hybrid",
+      "url": "https://gemini.google.com/app",
+      "downloadUrl": "https://gemini.google.com/",
+      "localCandidates": {
+        "paths": [
+          "%LOCALAPPDATA%\\Google\\Gemini\\Gemini.exe"
+        ],
+        "startMenuPatterns": [
+          "Gemini.lnk"
+        ],
+        "exeNames": [
+          "Gemini.exe"
+        ]
+      },
+      "tier": "ultra-boost",
+      "ultra5xNote": "Gemini 4 Carbon / Neon 旗舰模型 5x 高配额",
+      "ultra20xNote": "Gemini 4 Carbon / Neon 旗舰模型 20x 最高配额",
+      "badge": "主力推荐",
+      "icon": "Sparkles",
+      "accentColor": "#4285F4"
+    },
+    {
+      "id": "gemini-notebook",
+      "name": "Gemini Notebook (NotebookLM)",
+      "subtitle": "私人知识库：丢入论文、PDF、网页、音视频生成深度总结与双人播客",
+      "category": "ai",
+      "launchKind": "web",
+      "url": "https://notebooklm.google.com/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "Ultra 最高笔记本容量与音频生成上限",
+      "ultra20xNote": "Ultra 最高笔记本容量与音频生成上限",
+      "badge": "高频神器",
+      "icon": "BookOpen",
+      "accentColor": "#34A853"
+    },
+    {
+      "id": "google-search-ai",
+      "name": "Google 搜索 · AI 模式",
+      "subtitle": "使用旗舰推理模型直接整合全网信息处理复杂多步搜索",
+      "category": "ai",
+      "launchKind": "web",
+      "url": "https://www.google.com/search?udm=50",
+      "tier": "ultra-boost",
+      "ultra5xNote": "AI 模式优先接入 Gemini 4 旗舰推理",
+      "ultra20xNote": "AI 模式优先接入 Gemini 4 旗舰推理",
+      "icon": "Search",
+      "accentColor": "#8AB4F8"
+    },
+    {
+      "id": "google-translate",
+      "name": "Google 翻译",
+      "subtitle": "文档、网页与多语种即时精准互译",
+      "category": "ai",
+      "launchKind": "web",
+      "url": "https://translate.google.com/",
+      "tier": "free",
+      "icon": "Languages",
+      "accentColor": "#4285F4"
+    },
+    {
+      "id": "google-antigravity",
+      "name": "Google Antigravity",
+      "subtitle": "Google 智能体优先 AI 开发平台（你正在使用的客户端）",
+      "category": "dev",
+      "launchKind": "local",
+      "downloadUrl": "https://antigravity.google/",
+      "localCandidates": {
+        "paths": [
+          "%LOCALAPPDATA%\\Programs\\antigravity\\Antigravity.exe",
+          "%LOCALAPPDATA%\\Programs\\Antigravity\\Antigravity.exe"
+        ],
+        "startMenuPatterns": [
+          "Antigravity.lnk"
+        ],
+        "exeNames": [
+          "Antigravity.exe"
+        ]
+      },
+      "tier": "ultra-boost",
+      "ultra5xNote": "5x 智能体调用配额与优先通道",
+      "ultra20xNote": "20x 最高智能体配额、优先通道与新模型抢先体验",
+      "badge": "本地软件",
+      "icon": "Cpu",
+      "accentColor": "#A855F7"
+    },
+    {
+      "id": "google-antigravity-ide",
+      "name": "Antigravity IDE",
+      "subtitle": "本地 AI 代码编辑器客户端",
+      "category": "dev",
+      "launchKind": "local",
+      "downloadUrl": "https://antigravity.google/",
+      "localCandidates": {
+        "paths": [
+          "%LOCALAPPDATA%\\Programs\\Antigravity IDE\\Antigravity IDE.exe"
+        ],
+        "startMenuPatterns": [
+          "Antigravity IDE.lnk"
+        ],
+        "exeNames": [
+          "Antigravity IDE.exe"
+        ]
+      },
+      "tier": "ultra-boost",
+      "ultra5xNote": "共享 Antigravity 5x 账号额度",
+      "ultra20xNote": "共享 Antigravity 20x 最高账号额度",
+      "badge": "本地软件",
+      "icon": "Code2",
+      "accentColor": "#8B5CF6"
+    },
+    {
+      "id": "google-ai-studio",
+      "name": "Google AI Studio",
+      "subtitle": "领取每月免费 API 额度、管理 API Key 与在线调试 Gemini 模型",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://aistudio.google.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "每月赠送 $40 Gemini API / 云端额度（需手动领取）",
+      "ultra20xNote": "每月赠送 $100 Gemini API / 云端额度（需手动领取）",
+      "badge": "必领额度",
+      "icon": "KeyRound",
+      "accentColor": "#3B82F6"
+    },
+    {
+      "id": "google-jules",
+      "name": "Jules 异步编程代理",
+      "subtitle": "连接 GitHub 仓库，后台全自动修复 Bug、写功能并提交 PR",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://jules.google.com/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "高并发异步编码任务配额",
+      "ultra20xNote": "最高并发后台异步任务与优先队列",
+      "icon": "GitPullRequest",
+      "accentColor": "#6366F1"
+    },
+    {
+      "id": "google-colab",
+      "name": "Google Colab",
+      "subtitle": "云端 Jupyter Notebook + 高级 GPU（A100 / L4）运行环境",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://colab.research.google.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "每月 1,000 计算单元 + 优先 GPU + 24h 后台运行",
+      "ultra20xNote": "每月 2,000 计算单元 + 旗舰 GPU + 24h 后台运行",
+      "badge": "送算力",
+      "icon": "Terminal",
+      "accentColor": "#F97316"
+    },
+    {
+      "id": "google-cloud",
+      "name": "Google Cloud 控制台",
+      "subtitle": "云基础设施、API 计费与 AI 抵扣金管理后台",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://console.cloud.google.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "承接每月 $40 API / Cloud 抵扣金",
+      "ultra20xNote": "承接每月 $100 API / Cloud 抵扣金",
+      "icon": "Cloud",
+      "accentColor": "#0EA5E9"
+    },
+    {
+      "id": "firebase-console",
+      "name": "Firebase 控制台",
+      "subtitle": "全栈应用托管、Firestore 数据库与身份认证平台",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://console.firebase.google.com/",
+      "tier": "free",
+      "icon": "Flame",
+      "accentColor": "#F59E0B"
+    },
+    {
+      "id": "google-developer-program",
+      "name": "Google Developer Program",
+      "subtitle": "开发者计划权益中心：每月 35 个 Google Skills 学习积分与内测通道",
+      "category": "dev",
+      "launchKind": "web",
+      "url": "https://developers.google.com/program",
+      "tier": "ultra-included",
+      "ultra5xNote": "Ultra 已整合高级开发者会员权益",
+      "ultra20xNote": "Ultra 已整合高级开发者会员权益",
+      "icon": "Award",
+      "accentColor": "#10B981"
+    },
+    {
+      "id": "android-studio",
+      "name": "Android Studio",
+      "subtitle": "官方 Android 开发环境，内置 Gemini 代码助手",
+      "category": "dev",
+      "launchKind": "local",
+      "downloadUrl": "https://developer.android.com/studio",
+      "localCandidates": {
+        "paths": [
+          "%PROGRAMFILES%\\Android\\Android Studio\\bin\\studio64.exe",
+          "%LOCALAPPDATA%\\Programs\\Android Studio\\bin\\studio64.exe"
+        ],
+        "startMenuPatterns": [
+          "Android Studio.lnk"
+        ],
+        "exeNames": [
+          "studio64.exe"
+        ]
+      },
+      "tier": "ultra-boost",
+      "ultra5xNote": "Android Studio 内置 Gemini 更高限额",
+      "ultra20xNote": "Android Studio 内置 Gemini 最高限额",
+      "icon": "Smartphone",
+      "accentColor": "#3DDC84"
+    },
+    {
+      "id": "google-flow",
+      "name": "Google Flow (含 Whisk / 音乐)",
+      "subtitle": "AI 影视片场、Veo 视频生成、Flow Music 配乐与参考图创意合成",
+      "category": "creative",
+      "launchKind": "web",
+      "url": "https://flow.google/",
+      "tier": "ultra-included",
+      "ultra5xNote": "每月赠送 10,000 Flow 创作积分",
+      "ultra20xNote": "每月赠送 25,000 Flow 创作积分",
+      "badge": "送海量积分",
+      "icon": "Clapperboard",
+      "accentColor": "#EC4899"
+    },
+    {
+      "id": "google-labs-fx",
+      "name": "Google Labs FX / Project Genie",
+      "subtitle": "DeepMind 实时 3D 交互世界模型 (Genie 4) 与实验性创意工具合集",
+      "category": "creative",
+      "launchKind": "web",
+      "url": "https://labs.google/fx",
+      "tier": "ultra-included",
+      "ultra5xNote": "Ultra 抢先体验 Project Genie 与 Labs 实验套件",
+      "ultra20xNote": "Ultra 全量高额配额体验 Project Genie",
+      "badge": "前沿黑科技",
+      "icon": "Box",
+      "accentColor": "#F43F5E"
+    },
+    {
+      "id": "google-labs",
+      "name": "Google Labs 实验广场",
+      "subtitle": "浏览谷歌最新孵化中的实验性 AI 工具与前沿项目",
+      "category": "creative",
+      "launchKind": "web",
+      "url": "https://labs.google/",
+      "tier": "free",
+      "icon": "FlaskConical",
+      "accentColor": "#14B8A6"
+    },
+    {
+      "id": "google-photos",
+      "name": "Google 相册 (Photos)",
+      "subtitle": "原画海量备份、照片转视频 (Photo to Video) 与 Remix AI 修图",
+      "category": "creative",
+      "launchKind": "web",
+      "url": "https://photos.google.com/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "20 TB 共享备份空间 + AI 生成最高额度",
+      "ultra20xNote": "30 TB 共享备份空间 + AI 生成最高额度",
+      "icon": "Image",
+      "accentColor": "#FBBF24"
+    },
+    {
+      "id": "google-drive",
+      "name": "Google 云端硬盘 (Drive)",
+      "subtitle": "云端文件中心，支持网页版或本地虚拟盘客户端",
+      "category": "workspace",
+      "launchKind": "hybrid",
+      "url": "https://drive.google.com/",
+      "downloadUrl": "https://www.google.com/drive/download/",
+      "localCandidates": {
+        "paths": [
+          "%PROGRAMFILES%\\Google\\Drive File Stream\\launch.bat",
+          "%PROGRAMFILES%\\Google\\Drive File Stream\\*\\GoogleDriveFS.exe",
+          "%LOCALAPPDATA%\\Programs\\Google\\Drive\\GoogleDriveFS.exe"
+        ],
+        "startMenuPatterns": [
+          "Google Drive.lnk"
+        ],
+        "exeNames": [
+          "GoogleDriveFS.exe"
+        ]
+      },
+      "tier": "ultra-included",
+      "ultra5xNote": "20 TB 总存储池 + Drive 内置 Gemini 最高配额",
+      "ultra20xNote": "30 TB 总存储池 + Drive 内置 Gemini 最高配额",
+      "icon": "HardDrive",
+      "accentColor": "#22C55E"
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail 邮箱",
+      "subtitle": "集成 Gemini 写信/摘要侧边栏与 AI 收件箱分拣",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://mail.google.com/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "Gemini 邮件助手最高配额 + AI Inbox（视地区）",
+      "ultra20xNote": "Gemini 邮件助手最高配额 + AI Inbox（视地区）",
+      "icon": "Mail",
+      "accentColor": "#EF4444"
+    },
+    {
+      "id": "google-docs",
+      "name": "Google 文档 (Docs)",
+      "subtitle": "在线协作文档 + Gemini 全文润色起草",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://docs.google.com/document/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "内置 Gemini 写作助手最高额度",
+      "ultra20xNote": "内置 Gemini 写作助手最高额度",
+      "icon": "FileText",
+      "accentColor": "#3B82F6"
+    },
+    {
+      "id": "google-sheets",
+      "name": "Google 表格 (Sheets)",
+      "subtitle": "云端电子表格 + Gemini 智能公式与数据分析",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://docs.google.com/spreadsheets/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "内置 Gemini 表格分析最高额度",
+      "ultra20xNote": "内置 Gemini 表格分析最高额度",
+      "icon": "Table",
+      "accentColor": "#10B981"
+    },
+    {
+      "id": "google-slides",
+      "name": "Google 幻灯片 (Slides)",
+      "subtitle": "在线演示文稿 + Gemini 生成大纲与配图",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://docs.google.com/presentation/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "内置 Gemini 幻灯片辅助最高额度",
+      "ultra20xNote": "内置 Gemini 幻灯片辅助最高额度",
+      "icon": "Presentation",
+      "accentColor": "#F59E0B"
+    },
+    {
+      "id": "google-vids",
+      "name": "Google Vids 办公视频",
+      "subtitle": "用 Gemini 根据文档脚本一键生成企业级讲解与汇报视频",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://docs.google.com/videos/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "Ultra 开放 Vids AI 视频生成高额度",
+      "ultra20xNote": "Ultra 开放 Vids AI 视频生成高额度",
+      "icon": "Video",
+      "accentColor": "#8B5CF6"
+    },
+    {
+      "id": "google-meet",
+      "name": "Google Meet 视频会议",
+      "subtitle": "高清视频会议 + AI 实时字幕与自动会议纪要",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://meet.google.com/",
+      "tier": "ultra-boost",
+      "ultra5xNote": "含长时间会议、会议摘要与降噪增强",
+      "ultra20xNote": "含长时间会议、会议摘要与降噪增强",
+      "icon": "Users",
+      "accentColor": "#06B6D4"
+    },
+    {
+      "id": "google-calendar",
+      "name": "Google 日历",
+      "subtitle": "日程安排、预约链接与 Gmail 自动行程同步",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://calendar.google.com/",
+      "tier": "free",
+      "icon": "Calendar",
+      "accentColor": "#3B82F6"
+    },
+    {
+      "id": "google-keep",
+      "name": "Google Keep 便签",
+      "subtitle": "轻量云端闪念笔记与待办清单",
+      "category": "workspace",
+      "launchKind": "web",
+      "url": "https://keep.google.com/",
+      "tier": "free",
+      "icon": "StickyNote",
+      "accentColor": "#EAB308"
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube (已含 Premium 家庭版)",
+      "subtitle": "无广告播放、后台播放、离线缓存与 Jump Ahead 精彩跳过",
+      "category": "lifestyle",
+      "launchKind": "web",
+      "url": "https://www.youtube.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "免费附带 YouTube Premium 家庭版（最多 6 人共享）",
+      "ultra20xNote": "免费附带 YouTube Premium 家庭版（最多 6 人共享）",
+      "badge": "家庭版 6 人共享",
+      "icon": "PlaySquare",
+      "accentColor": "#FF0000"
+    },
+    {
+      "id": "youtube-music",
+      "name": "YouTube Music",
+      "subtitle": "随 YouTube Premium 赠送的正版无广告流媒体音乐曲库",
+      "category": "lifestyle",
+      "launchKind": "web",
+      "url": "https://music.youtube.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "已包含在 YouTube Premium 家庭版中（最多 6 人）",
+      "ultra20xNote": "已包含在 YouTube Premium 家庭版中（最多 6 人）",
+      "icon": "Music",
+      "accentColor": "#EF4444"
+    },
+    {
+      "id": "google-home",
+      "name": "Google Home 智能家居",
+      "subtitle": "网页端控制台；Ultra 免费送 Home Premium 高级版",
+      "category": "lifestyle",
+      "launchKind": "web",
+      "url": "https://home.google.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "附带 Google Home Premium (Advanced) 摄像头历史与 AI 联动",
+      "ultra20xNote": "附带 Google Home Premium (Advanced) 摄像头历史与 AI 联动",
+      "icon": "Home",
+      "accentColor": "#38BDF8"
+    },
+    {
+      "id": "google-health",
+      "name": "Google Health / Fitbit 健康",
+      "subtitle": "搭配 Pixel Watch / Fitbit 的 Gemini 睡眠与运动健康教练",
+      "category": "lifestyle",
+      "launchKind": "web",
+      "url": "https://www.fitbit.com/",
+      "tier": "ultra-included",
+      "ultra5xNote": "附带 Google Health Premium 个性化 AI 教练",
+      "ultra20xNote": "附带 Google Health Premium 个性化 AI 教练",
+      "icon": "HeartPulse",
+      "accentColor": "#10B981"
+    },
+    {
+      "id": "google-maps",
+      "name": "Google 地图",
+      "subtitle": "全球路线导航、街景探索与周边商家信息",
+      "category": "lifestyle",
+      "launchKind": "web",
+      "url": "https://maps.google.com/",
+      "tier": "free",
+      "icon": "MapPin",
+      "accentColor": "#22C55E"
+    },
+    {
+      "id": "google-one-benefits",
+      "name": "Google One 会员福利中心",
+      "subtitle": "一键核对当前账号与所在地区已激活的全部 Ultra 专属礼包",
+      "category": "membership",
+      "launchKind": "web",
+      "url": "https://one.google.com/benefits",
+      "tier": "ultra-included",
+      "ultra5xNote": "查看并激活全部 5x 权益",
+      "ultra20xNote": "查看并激活全部 20x 权益",
+      "badge": "权益总台",
+      "icon": "Gift",
+      "accentColor": "#F59E0B"
+    },
+    {
+      "id": "google-one-storage",
+      "name": "Google One 存储管理",
+      "subtitle": "管理 20 TB / 30 TB 共享云盘空间分布与清理建议",
+      "category": "membership",
+      "launchKind": "web",
+      "url": "https://one.google.com/storage",
+      "tier": "ultra-included",
+      "ultra5xNote": "20 TB 云盘空间管理",
+      "ultra20xNote": "30 TB 云盘空间管理",
+      "icon": "Database",
+      "accentColor": "#06B6D4"
+    },
+    {
+      "id": "google-family-group",
+      "name": "Google 家庭组管理",
+      "subtitle": "邀请最多 5 位家人共享 YouTube Premium 家庭版与超大云盘",
+      "category": "membership",
+      "launchKind": "web",
+      "url": "https://myaccount.google.com/family/details",
+      "tier": "ultra-included",
+      "ultra5xNote": "管理员可共享 20 TB 存储 + YouTube 家庭版 + 部分 AI 权益",
+      "ultra20xNote": "管理员可共享 30 TB 存储 + YouTube 家庭版 + 部分 AI 权益",
+      "badge": "必配共享",
+      "icon": "UserPlus",
+      "accentColor": "#A855F7"
+    },
+    {
+      "id": "google-account",
+      "name": "Google 账号与安全中心",
+      "subtitle": "管理订阅账单、Passkey 通行密钥、登录设备与第三方授权",
+      "category": "membership",
+      "launchKind": "web",
+      "url": "https://myaccount.google.com/",
+      "tier": "free",
+      "icon": "ShieldCheck",
+      "accentColor": "#64748B"
+    }
+  ],
+  "feeds": [
+    {
+      "id": "blog-gemini",
+      "name": "Google Blog · Gemini",
+      "url": "https://blog.google/products/gemini/rss/",
+      "category": "Gemini 产品动态",
+      "enabled": true
+    },
+    {
+      "id": "blog-google-one",
+      "name": "Google Blog · Google One",
+      "url": "https://blog.google/products/google-one/rss/",
+      "category": "会员与存储福利",
+      "enabled": true
+    },
+    {
+      "id": "blog-ai",
+      "name": "Google Blog · AI",
+      "url": "https://blog.google/technology/ai/rss/",
+      "category": "Google AI 战略",
+      "enabled": true
+    },
+    {
+      "id": "deepmind-blog",
+      "name": "Google DeepMind",
+      "url": "https://deepmind.google/blog/rss.xml",
+      "category": "前沿模型与研究",
+      "enabled": true
+    },
+    {
+      "id": "developers-blog",
+      "name": "Google Developers Blog",
+      "url": "https://developers.googleblog.com/feeds/posts/default",
+      "category": "开发者与 API",
+      "enabled": true
+    },
+    {
+      "id": "workspace-updates",
+      "name": "Google Workspace Updates",
+      "url": "https://workspaceupdates.googleblog.com/feeds/posts/default",
+      "category": "办公套件更新",
+      "enabled": false
+    },
+    {
+      "id": "blog-chrome",
+      "name": "Google Blog · Chrome",
+      "url": "https://blog.google/products/chrome/rss/",
+      "category": "Chrome 与 Auto browse",
+      "enabled": true
+    },
+    {
+      "id": "youtube-blog",
+      "name": "YouTube Official Blog",
+      "url": "https://blog.youtube/rss/",
+      "category": "YouTube 动态",
+      "enabled": false
+    }
+  ],
+  "monthlyPerks": [
+    {
+      "id": "perk-api-credits",
+      "title": "领取本月 Google AI Studio / Gemini API 抵扣金",
+      "description": "每月需在 AI Studio 左侧菜单手动激活并绑定结算账号，可用于本软件雷达或第三方客户端。",
+      "ultra5xQuota": "每月 $40 USD 额度（12 个月滚动有效）",
+      "ultra20xQuota": "每月 $100 USD 额度（12 个月滚动有效）",
+      "actionUrl": "https://aistudio.google.com/",
+      "actionLabel": "打开 AI Studio 领取",
+      "frequency": "monthly"
+    },
+    {
+      "id": "perk-flow-credits",
+      "title": "查看 / 消耗本月 Google Flow 影视与音乐积分",
+      "description": "每月自动重置的 Veo 视频、Flow Music 与图像生成积分，月底清零不结转。",
+      "ultra5xQuota": "每月 10,000 Flow 积分",
+      "ultra20xQuota": "每月 25,000 Flow 积分",
+      "actionUrl": "https://flow.google/",
+      "actionLabel": "进入 Google Flow",
+      "frequency": "monthly"
+    },
+    {
+      "id": "perk-colab-units",
+      "title": "检查 Google Colab 高级 GPU 计算单元",
+      "description": "可用于云端跑 Python、微调模型与实验；未用完的单元通常可结转 90 天。",
+      "ultra5xQuota": "每月 1,000 计算单元",
+      "ultra20xQuota": "每月 2,000 计算单元",
+      "actionUrl": "https://colab.research.google.com/",
+      "actionLabel": "打开 Google Colab",
+      "frequency": "monthly"
+    },
+    {
+      "id": "perk-gdp-skills",
+      "title": "领取 Google Skills 学习积分（Developer Program）",
+      "description": "Ultra 会员自带高级开发者计划资格，每月可使用 35 个 Google Skills 官方实操学分。",
+      "ultra5xQuota": "每月 35 个 Skills 积分",
+      "ultra20xQuota": "每月 35 个 Skills 积分",
+      "actionUrl": "https://developers.google.com/program",
+      "actionLabel": "查看开发者权益",
+      "frequency": "monthly"
+    },
+    {
+      "id": "perk-youtube-family",
+      "title": "配置家庭组共享 YouTube Premium 家庭版 & 超大云盘",
+      "description": "确保你是 Google 家庭组管理员，即可免费拉最多 5 位家人共享无广告 YouTube（含 Music）和海量云盘。",
+      "ultra5xQuota": "最多 6 人共享 YouTube Premium + 20 TB",
+      "ultra20xQuota": "最多 6 人共享 YouTube Premium + 30 TB",
+      "actionUrl": "https://myaccount.google.com/family/details",
+      "actionLabel": "管理 Google 家庭组",
+      "frequency": "once"
+    },
+    {
+      "id": "perk-one-benefits",
+      "title": "核对 Google One 会员福利页（含 Home / Health 高级版）",
+      "description": "检查地区已开放的所有赠送项目，一键启用 Google Home Premium 与 Google Health Premium。",
+      "ultra5xQuota": "含 Home Advanced + Health Premium",
+      "ultra20xQuota": "含 Home Advanced + Health Premium",
+      "actionUrl": "https://one.google.com/benefits",
+      "actionLabel": "打开福利中心",
+      "frequency": "once"
+    }
+  ]
+}
